@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTrust Professional Capital Gains Report</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f4f6f8;
+  padding:15px;
+  margin:0;
+}
+
+.container{
+  max-width:520px;
+  margin:auto;
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 5px 15px rgba(0,0,0,0.08);
+}
+
+h2{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+label{
+  font-weight:600;
+  font-size:15px;
+  display:block;
+  margin-bottom:5px;
+}
+
+input, select{
+  width:100%;
+  height:45px;
+  margin-bottom:15px;
+  padding:8px;
+  font-size:16px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  box-sizing:border-box;
+}
+
+button{
+  width:100%;
+  height:45px;
+  border:none;
+  border-radius:8px;
+  font-size:16px;
+  margin-top:10px;
+  cursor:pointer;
+}
+
+.generate{ background:#0aa06e; color:white; }
+.reset{ background:#888; color:white; }
+.whatsapp{ background:#25D366; color:white; }
+.email{ background:#007bff; color:white; }
+
+.result{
+  margin-top:20px;
+  background:#f0f9f6;
+  padding:15px;
+  border-radius:10px;
+  font-size:14px;
+  line-height:1.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Professional Capital Gains Report</h2>
+
+<label>Investor Name</label>
+<input type="text" id="investor">
+
+<label>Total Investment Value (₹)</label>
+<input type="number" id="investment">
+
+<label>Current Portfolio Value (₹)</label>
+<input type="number" id="currentValue">
+
+<label>Redemption Amount (₹)</label>
+<input type="number" id="redemption">
+
+<label>Purchase Date</label>
+<input type="date" id="purchaseDate">
+
+<label>Redemption Date</label>
+<input type="date" id="saleDate">
+
+<label>Fund Type</label>
+<select id="fundType">
+  <option value="equity">Equity Mutual Fund</option>
+  <option value="debt">Debt Mutual Fund</option>
+</select>
+
+<button class="generate" onclick="calculate()">Generate Report</button>
+<button class="reset" onclick="resetForm()">Reset</button>
+
+<div id="output" class="result" style="display:none;"></div>
+
+<button class="whatsapp" id="waBtn" style="display:none;" onclick="shareWhatsApp()">Share via WhatsApp</button>
+<button class="email" id="emailBtn" style="display:none;" onclick="shareEmail()">Send via Email</button>
+
+</div>
+
+<script>
+
+let finalReport = "";
+
+function formatCurrency(amount){
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR'
+  }).format(amount);
+}
+
+function formatDate(dateStr){
+  return new Date(dateStr).toLocaleDateString("en-IN");
+}
+
+function calculate(){
+
+  const investor = document.getElementById("investor").value.trim();
+  const investment = parseFloat(document.getElementById("investment").value);
+  const currentValue = parseFloat(document.getElementById("currentValue").value);
+  const redemption = parseFloat(document.getElementById("redemption").value);
+  const purchaseDate = document.getElementById("purchaseDate").value;
+  const saleDate = document.getElementById("saleDate").value;
+  const fundType = document.getElementById("fundType").value;
+
+  if(!investor || isNaN(investment) || isNaN(currentValue) || isNaN(redemption) || !purchaseDate || !saleDate){
+    alert("Please fill all fields correctly.");
+    return;
+  }
+
+  if(redemption > currentValue){
+    alert("Redemption cannot exceed Current Value.");
+    return;
+  }
+
+  const totalGain = currentValue - investment;
+  const proportionalGain = (redemption / currentValue) * totalGain;
+
+  const holdingDays = (new Date(saleDate) - new Date(purchaseDate)) / (1000*60*60*24);
+  const holdingMonths = holdingDays / 30;
+
+  let tax = 0;
+  let taxType = "No Tax";
+
+  if(proportionalGain > 0){
+
+    if(fundType === "equity"){
+      if(holdingMonths < 12){
+        tax = proportionalGain * 0.15;
+        taxType = "Equity STCG (15%)";
+      } else {
+        const exemption = 100000;
+        const taxableGain = Math.max(0, proportionalGain - exemption);
+        tax = taxableGain * 0.10;
+        taxType = "Equity LTCG (10% above ₹1L)";
+      }
+    } else {
+      if(holdingMonths < 36){
+        tax = proportionalGain * 0.30;
+        taxType = "Debt STCG (30%)";
+      } else {
+        tax = proportionalGain * 0.20;
+        taxType = "Debt LTCG (20%)";
+      }
+    }
+  }
+
+  const afterTax = redemption - tax;
+  const remainingValue = currentValue - redemption;
+  const remainingGain = totalGain - proportionalGain;
+
+  finalReport =
+  "Professional Capital Gains Report\n\n" +
+  "Investor: " + investor + "\n\n" +
+  "Total Investment: " + formatCurrency(investment) + "\n" +
+  "Current Portfolio Value: " + formatCurrency(currentValue) + "\n" +
+  "Redemption Amount: " + formatCurrency(redemption) + "\n\n" +
+  "Total Unrealised Gain: " + formatCurrency(totalGain) + "\n" +
+  "Gain on Redeemed Portion: " + formatCurrency(proportionalGain) + "\n\n" +
+  "Tax Type: " + taxType + "\n" +
+  "Tax Payable: " + formatCurrency(tax) + "\n" +
+  "Net Amount Received: " + formatCurrency(afterTax) + "\n\n" +
+  "Remaining Portfolio Value: " + formatCurrency(remainingValue) + "\n" +
+  "Remaining Unrealised Gain: " + formatCurrency(remainingGain) + "\n\n" +
+  "FinTrust MF Distribution\nMob: 8590858767";
+
+  document.getElementById("output").style.display="block";
+  document.getElementById("output").innerHTML = finalReport.replace(/\n/g,"<br>");
+
+  document.getElementById("waBtn").style.display="block";
+  document.getElementById("emailBtn").style.display="block";
+}
+
+function resetForm(){
+  document.querySelectorAll("input").forEach(i => i.value = "");
+  document.getElementById("output").style.display="none";
+  document.getElementById("waBtn").style.display="none";
+  document.getElementById("emailBtn").style.display="none";
+}
+
+function shareWhatsApp(){
+  const url = "https://wa.me/?text=" + encodeURIComponent(finalReport);
+  window.open(url,"_blank");
+}
+
+function shareEmail(){
+  const subject = "Professional Capital Gains Report - FinTrust";
+  const mailto = "mailto:?subject=" + encodeURIComponent(subject) +
+                 "&body=" + encodeURIComponent(finalReport);
+  window.location.href = mailto;
+}
+
+</script>
+
+</body>
+</html>
